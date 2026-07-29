@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>永乐剑 · Yongle Imperial Sword · img2threejs</title>
+<style>
+  body { margin:0; overflow:hidden; background:#0a0a0f; font-family:'SimSun','KaiTi',serif; }
+  #info { position:absolute; top:24px; left:24px; color:#c9a040; font-size:22px; letter-spacing:2px; text-shadow:0 0 12px rgba(200,160,60,0.5); }
+  #info small { font-size:12px; opacity:0.6; display:block; letter-spacing:1px; }
+  #poem { position:absolute; bottom:28px; left:50%; transform:translateX(-50%); color:#8a7a5f; font-size:13px; text-align:center; max-width:500px; line-height:1.8; font-style:italic; opacity:0.8; }
+  #controls { position:absolute; bottom:16px; right:24px; color:#555; font-size:10px; }
+  canvas { display:block; }
+</style>
+</head>
+<body>
+<div id="info">永乐剑 <small>大明永乐 · Yongle Imperial Sword · img2threejs v3</small></div>
+<div id="poem">"永乐宝剑，龙纹御制，大明国威"<br><span style="font-size:11px;opacity:0.6;">—— 明永乐年间 · 御制剑</span></div>
+<div id="controls">🖱 拖拽旋转 · 滚轮缩放 · 右键平移</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+// ============================================================
+// SCENE
+// ============================================================
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#0d0d18');
+scene.fog = new THREE.Fog('#0d0d18', 8, 40);
+
+const camera = new THREE.PerspectiveCamera(40, window.innerWidth/window.innerHeight, 0.3, 60);
+camera.position.set(3.5, 1.5, 6);
+camera.lookAt(0, 0.8, 0);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.3;
+document.body.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 0.6, 0);
+controls.enableDamping = true;
+controls.dampingFactor = 0.07;
+controls.minDistance = 2;
+controls.maxDistance = 12;
+controls.maxPolarAngle = Math.PI * 0.75;
+controls.update();
+
+// ============================================================
+// LIGHTING
+// ============================================================
+const ambient = new THREE.AmbientLight('#1a1a2e', 1.5);
+scene.add(ambient);
+
+const keyLight = new THREE.DirectionalLight('#fff8e8', 5);
+keyLight.position.set(6, 10, 6);
+keyLight.castShadow = true;
+keyLight.shadow.mapSize.set(2048, 2048);
+keyLight.shadow.camera.near = 0.3;
+keyLight.shadow.camera.far = 40;
+keyLight.shadow.camera.left = -8;
+keyLight.shadow.camera.right = 8;
+keyLight.shadow.camera.top = 8;
+keyLight.shadow.camera.bottom = -2;
+keyLight.shadow.bias = -0.00005;
+keyLight.shadow.normalBias = 0.02;
+scene.add(keyLight);
+
+const fillLight = new THREE.DirectionalLight('#8899cc', 2);
+fillLight.position.set(-4, 2, -3);
+scene.add(fillLight);
+
+const rimLight = new THREE.DirectionalLight('#ffcc88', 3);
+rimLight.position.set(0, 0.5, -5);
+scene.add(rimLight);
+
+const bottomLight = new THREE.DirectionalLight('#334466', 1.5);
+bottomLight.position.set(0, -2, 2);
+scene.add(bottomLight);
+
+// ============================================================
+// MATERIALS
+// ============================================================
+const bladeSteel = new THREE.MeshStandardMaterial({
+  color: '#d0d8e0', roughness: 0.18, metalness: 0.95, name: 'bladeSteel'
+});
+
+const bladeEdge = new THREE.MeshStandardMaterial({
+  color: '#f0f4f8', roughness: 0.1, metalness: 0.98, name: 'bladeEdge'
+});
+
+const brassOrnate = new THREE.MeshStandardMaterial({
+  color: '#c8a840', roughness: 0.28, metalness: 0.92, name: 'brassOrnate'
+});
+
+const darkBrass = new THREE.MeshStandardMaterial({
+  color: '#8a6a28', roughness: 0.35, metalness: 0.88, name: 'darkBrass'
+});
+
+const scabbardWood = new THREE.MeshStandardMaterial({
+  color: '#2a1810', roughness: 0.55, metalness: 0.05, name: 'scabbardWood'
+});
+
+const scabbardTrim = new THREE.MeshStandardMaterial({
+  color: '#c8a840', roughness: 0.25, metalness: 0.9, name: 'scabbardTrim'
+});
+
+const gripWrap = new THREE.MeshStandardMaterial({
+  color: '#1a0a05', roughness: 0.7, metalness: 0.02, name: 'gripWrap'
+});
+
+const gripCord = new THREE.MeshStandardMaterial({
+  color: '#8b6914', roughness: 0.5, metalness: 0.1, name: 'gripCord'
+});
+
+const tasselRed = new THREE.MeshStandardMaterial({
+  color: '#cc1111', roughness: 0.6, metalness: 0.02, name: 'tasselRed'
+});
+
+const jadeMat = new THREE.MeshStandardMaterial({
+  color: '#2d6b4a', roughness: 0.2, metalness: 0.08, name: 'jade'
+});
+
+const gemMat = new THREE.MeshStandardMaterial({
+  color: '#ff2020', roughness: 0.1, metalness: 0.4, emissive: '#330000', emissiveIntensity: 0.4, name: 'gem'
+});
+
+const displayStand = new THREE.MeshStandardMaterial({
+  color: '#1a1008', roughness: 0.6, metalness: 0.03, name: 'stand'
+});
+
+// ============================================================
+// HELPERS
+// ============================================================
+function createGroup(name, parent) {
+  const g = new THREE.Group();
+  g.name = name;
+  if (parent) parent.add(g);
+  return g;
+}
+
+// ============================================================
+// SCENE ROOT
+// ============================================================
+const root = createGroup('yonglejian');
+scene.add(root);
+
+// ============================================================
+// 1. DISPLAY STAND (base platform)
+// ============================================================
+const standGroup = createGroup('displayStand');
+standGroup.position.set(2, -0.6, 0);
+root.add(standGroup);
+
+// Platform base
+const baseGeo = new THREE.CylinderGeometry(1.2, 1.35, 0.12, 32);
+const base = new THREE.Mesh(baseGeo, displayStand);
+base.position.y = 0.06;
+base.receiveShadow = true;
+base.castShadow = true;
+standGroup.add(base);
+
+// Upper platform
+const upperGeo = new THREE.CylinderGeometry(1.05, 1.15, 0.08, 32);
+const upper = new THREE.Mesh(upperGeo, new THREE.MeshStandardMaterial({color:'#22110a', roughness:0.5, metalness:0.05}));
+upper.position.y = 0.15;
+upper.receiveShadow = true;
+standGroup.add(upper);
+
+// ============================================================
+// 2. SWORD GROUP
+// ============================================================
+const swordGroup = createGroup('sword');
+swordGroup.position.set(0, 0, 0);
+root.add(swordGroup);
+
+// --- 2a. BLADE ---
+const bladeGroup = createGroup('blade', swordGroup);
+
+// Main blade body — tapered flat shape
+const bladeLength = 3.2;
+const bladeWidth = 0.28;
+const bladeThick = 0.04;
+
+const bladeGeo = new THREE.BoxGeometry(bladeWidth, bladeLength, bladeThick, 4, 30, 2);
+const bPos = bladeGeo.attributes.position;
+for (let i = 0; i < bPos.count; i++) {
+  const y = bPos.getY(i);
+  const yn = (y + bladeLength/2) / bladeLength; // 0 at base, 1 at tip
+
+  // Taper width toward tip
+  const taper = 1.0 - yn * 0.75;
+  bPos.setX(i, bPos.getX(i) * taper);
+
+  // Thinner toward tip
+  bPos.setZ(i, bPos.getZ(i) * (1.0 - yn * 0.6));
+
+  // Fuller (blood groove) — slight inward curve in middle
+  const xNorm = Math.abs(bPos.getX(i)) / (bladeWidth/2 * taper);
+  if (yn < 0.85 && xNorm < 0.4) {
+    bPos.setZ(i, bPos.getZ(i) - (0.4 - xNorm) * 0.015);
+  }
+}
+bladeGeo.computeVertexNormals();
+
+const bladeMesh = new THREE.Mesh(bladeGeo, bladeSteel);
+bladeMesh.position.y = 0.5 + bladeLength/2;
+bladeMesh.castShadow = true;
+bladeMesh.receiveShadow = true;
+bladeGroup.add(bladeMesh);
+
+// Central ridge (spine)
+const ridgeGeo = new THREE.BoxGeometry(0.015, bladeLength * 0.85, 0.045, 2, 20, 2);
+const ridge = new THREE.Mesh(ridgeGeo, bladeEdge);
+ridge.position.set(0, 0.5 + bladeLength/2, 0.01);
+ridge.castShadow = true;
+bladeGroup.add(ridge);
+
+// Blade tip (diamond point)
+const tipGeo = new THREE.ConeGeometry(0.035, 0.25, 8, 4);
+const tip = new THREE.Mesh(tipGeo, bladeEdge);
+tip.position.set(0, 0.5 + bladeLength - 0.04, 0);
+tip.rotation.z = Math.PI/2;
+tip.scale.set(2.5, 1, 1);
+bladeGroup.add(tip);
+
+// --- 2b. CROSSGUARD (剑格) ---
+const guardGroup = createGroup('crossguard', swordGroup);
+guardGroup.position.y = 0.05;
+
+// Central block
+const guardCenterGeo = new THREE.BoxGeometry(0.45, 0.08, 0.22, 8, 3, 6);
+const guardCenterPos = guardCenterGeo.attributes.position;
+for (let i = 0; i < guardCenterPos.count; i++) {
+  const xn = Math.abs(guardCenterPos.getX(i)) / 0.225;
+  guardCenterPos.setZ(i, guardCenterPos.getZ(i) * (1.0 - xn * 0.3));
+}
+guardCenterGeo.computeVertexNormals();
+const guardCenter = new THREE.Mesh(guardCenterGeo, brassOrnate);
+guardCenter.castShadow = true;
+guardGroup.add(guardCenter);
+
+// Guard side arms
+for (let side = -1; side <= 1; side += 2) {
+  const armGeo = new THREE.CylinderGeometry(0.04, 0.05, 0.35, 8);
+  const arm = new THREE.Mesh(armGeo, brassOrnate);
+  arm.rotation.z = Math.PI/2;
+  arm.position.set(side * 0.3, 0, 0);
+  arm.castShadow = true;
+  guardGroup.add(arm);
+
+  // Decorative rings on arms
+  for (let r = -1; r <= 1; r += 2) {
+    const ringGeo = new THREE.TorusGeometry(0.06, 0.015, 6, 8);
+    const ring = new THREE.Mesh(ringGeo, darkBrass);
+    ring.rotation.y = Math.PI/2;
+    ring.position.set(side * (0.3 + r * 0.12), 0, 0);
+    guardGroup.add(ring);
+  }
+
+  // Beast head detail on guard ends
+  const beastGeo = new THREE.SphereGeometry(0.05, 8, 6);
+  const beast = new THREE.Mesh(beastGeo, brassOrnate);
+  beast.position.set(side * 0.48, 0, 0);
+  beast.scale.set(0.7, 1.2, 0.8);
+  guardGroup.add(beast);
+}
+
+// --- 2c. GRIP / HANDLE (剑柄) ---
+const gripGroup = createGroup('grip', swordGroup);
+gripGroup.position.y = -0.22;
+
+const gripLength = 0.7;
+const gripGeo = new THREE.CylinderGeometry(0.07, 0.065, gripLength, 12, 8);
+const grip = new THREE.Mesh(gripGeo, gripWrap);
+grip.position.y = -gripLength/2;
+grip.castShadow = true;
+grip.receiveShadow = true;
+gripGroup.add(grip);
+
+// Cord wrapping
+for (let i = 0; i < 12; i++) {
+  const cordGeo = new THREE.TorusGeometry(0.075, 0.008, 6, 12);
+  const cord = new THREE.Mesh(cordGeo, gripCord);
+  cord.position.y = -gripLength/2 - 0.04 + i * (gripLength/11);
+  cord.rotation.x = Math.PI/2;
+  cord.rotation.z = i * 0.3;
+  gripGroup.add(cord);
+}
+
+// Grip collar (top)
+const collarGeo = new THREE.CylinderGeometry(0.075, 0.08, 0.05, 12);
+const collar = new THREE.Mesh(collarGeo, brassOrnate);
+collar.position.y = 0.02;
+collar.castShadow = true;
+gripGroup.add(collar);
+
+// Grip ferrule (bottom)
+const ferruleGeo = new THREE.CylinderGeometry(0.07, 0.075, 0.05, 12);
+const ferrule = new THREE.Mesh(ferruleGeo, brassOrnate);
+ferrule.position.y = -gripLength - 0.01;
+ferrule.castShadow = true;
+gripGroup.add(ferrule);
+
+// --- 2d. POMMEL — Beast Head (剑首/柄头) ---
+const pommelGroup = createGroup('pommel', swordGroup);
+pommelGroup.position.y = -0.22 - gripLength - 0.1;
+
+// Main pommel body
+const pommelGeo = new THREE.SphereGeometry(0.1, 16, 12);
+const pommelPos = pommelGeo.attributes.position;
+for (let i = 0; i < pommelPos.count; i++) {
+  pommelPos.setY(i, pommelPos.getY(i) * 0.8);
+}
+pommelGeo.computeVertexNormals();
+const pommel = new THREE.Mesh(pommelGeo, brassOrnate);
+pommel.castShadow = true;
+pommelGroup.add(pommel);
+
+// Dragon face — imperial five-clawed dragon motif (永乐御制)
+
+// Dragon brows (祥云状)
+const browGeo = new THREE.BoxGeometry(0.18, 0.03, 0.08, 8, 2, 4);
+const browPositions = browGeo.attributes.position;
+for (let i = 0; i < browPositions.count; i++) {
+  browPositions.setY(i, browPositions.getY(i) + Math.abs(browPositions.getX(i)) * 0.08);
+}
+browGeo.computeVertexNormals();
+const brow = new THREE.Mesh(browGeo, brassOrnate);
+brow.position.set(0, 0.04, 0.04);
+pommelGroup.add(brow);
+
+// Dragon eyes
+for (let side = -1; side <= 1; side += 2) {
+  const eyeGeo = new THREE.SphereGeometry(0.024, 8, 8);
+  const eye = new THREE.Mesh(eyeGeo, gemMat);
+  eye.position.set(side * 0.055, 0.02, 0.07);
+  pommelGroup.add(eye);
+
+  // Eye ridge
+  const ridgeGeo = new THREE.BoxGeometry(0.04, 0.01, 0.02);
+  const ridge = new THREE.Mesh(ridgeGeo, darkBrass);
+  ridge.position.set(side * 0.055, 0.04, 0.07);
+  pommelGroup.add(ridge);
+}
+
+// Dragon snout
+const snoutGeo = new THREE.CylinderGeometry(0.015, 0.028, 0.07, 6);
+const snout = new THREE.Mesh(snoutGeo, brassOrnate);
+snout.rotation.x = Math.PI/2;
+snout.position.set(0, -0.02, 0.09);
+pommelGroup.add(snout);
+
+// Imperial dragon mouth
+const jawGeo = new THREE.BoxGeometry(0.12, 0.02, 0.05, 6, 2, 3);
+const jaw = new THREE.Mesh(jawGeo, darkBrass);
+jaw.position.set(0, -0.04, 0.07);
+pommelGroup.add(jaw);
+
+// Dragon fangs
+for (let side = -1; side <= 1; side += 2) {
+  const fangGeo = new THREE.ConeGeometry(0.012, 0.04, 4);
+  const fang = new THREE.Mesh(fangGeo, new THREE.MeshStandardMaterial({color:'#f5f0e0', roughness:0.1, metalness:0.5}));
+  fang.position.set(side * 0.035, -0.03, 0.09);
+  fang.rotation.x = -0.2;
+  pommelGroup.add(fang);
+}
+
+// Dragon horns (antler-style, imperial)
+for (let side = -1; side <= 1; side += 2) {
+  for (let h = 0; h < 2; h++) {
+    const hornGeo = new THREE.CylinderGeometry(0.008, 0.022, 0.14, 6);
+    const horn = new THREE.Mesh(hornGeo, darkBrass);
+    horn.position.set(side * (0.06 + h*0.02), 0.07 + h*0.03, 0.01);
+    horn.rotation.z = side * (0.5 + h*0.2);
+    horn.rotation.x = -0.25;
+    pommelGroup.add(horn);
+  }
+}
+
+// Cloud pattern ornaments (祥云) — imperial motif
+for (let i = 0; i < 5; i++) {
+  const angle = (i / 5) * Math.PI * 2;
+  const cloudGeo = new THREE.SphereGeometry(0.015, 6, 4);
+  const cloud = new THREE.Mesh(cloudGeo, brassOrnate);
+  cloud.position.set(
+    Math.cos(angle) * 0.09,
+    Math.sin(angle) * 0.06 - 0.01,
+    0.04
+  );
+  cloud.scale.set(0.6, 0.3, 0.3);
+  pommelGroup.add(cloud);
+}
+
+// --- 2e. TASSEL (剑穗) ---
+const tasselGroup = createGroup('tassel', swordGroup);
+tasselGroup.position.y = -0.22 - gripLength - 0.1 - 0.1;
+
+// Tassel knot
+const knotGeo = new THREE.SphereGeometry(0.06, 8, 8);
+const knot = new THREE.Mesh(knotGeo, tasselRed);
+tasselGroup.add(knot);
+
+// Tassel strands
+for (let i = 0; i < 16; i++) {
+  const angle = (i / 16) * Math.PI * 2;
+  const strandGeo = new THREE.CylinderGeometry(0.008, 0.005, 0.5, 5);
+  const strand = new THREE.Mesh(strandGeo, tasselRed);
+  strand.position.set(Math.cos(angle) * 0.04, -0.25, Math.sin(angle) * 0.04);
+  strand.rotation.x = 0.15;
+  strand.rotation.z = angle;
+  tasselGroup.add(strand);
+}
+
+// ============================================================
+// 3. SCABBARD #1 (left — front view)
+// ============================================================
+const scabbard1 = createGroup('scabbard-1');
+scabbard1.position.set(-1.6, 0.3, 0.4);
+scabbard1.rotation.z = 0.15;
+root.add(scabbard1);
+
+const scabbardLength = 3.3;
+const scabbardWidth = 0.22;
+
+// Main body
+const sc1BodyGeo = new THREE.BoxGeometry(scabbardWidth, scabbardLength, 0.08, 6, 24, 2);
+const sc1BodyPos = sc1BodyGeo.attributes.position;
+for (let i = 0; i < sc1BodyPos.count; i++) {
+  const y = sc1BodyPos.getY(i);
+  const yn = (y + scabbardLength/2) / scabbardLength;
+  // Taper toward tip
+  const taper = 1.0 - yn * 0.6;
+  sc1BodyPos.setX(i, sc1BodyPos.getX(i) * taper);
+  // Round the edges
+  const xNorm = Math.abs(sc1BodyPos.getX(i)) / (scabbardWidth/2 * taper);
+  sc1BodyPos.setZ(i, sc1BodyPos.getZ(i) - xNorm * xNorm * 0.025);
+}
+sc1BodyGeo.computeVertexNormals();
+
+const sc1Body = new THREE.Mesh(sc1BodyGeo, scabbardWood);
+sc1Body.position.y = scabbardLength/2;
+sc1Body.castShadow = true;
+sc1Body.receiveShadow = true;
+scabbard1.add(sc1Body);
+
+// Decorative bands on scabbard
+for (let i = 0; i < 4; i++) {
+  const bandY = 0.2 + i * (scabbardLength * 0.25);
+  const bandGeo = new THREE.BoxGeometry(scabbardWidth * 1.05, 0.04, 0.09, 4, 1, 2);
+  const band = new THREE.Mesh(bandGeo, scabbardTrim);
+  band.position.y = bandY;
+  band.castShadow = true;
+  scabbard1.add(band);
+
+  // Decorative nodes on bands
+  for (let side = -1; side <= 1; side += 2) {
+    const nodeGeo = new THREE.CylinderGeometry(0.03, 0.035, 0.08, 6);
+    const node = new THREE.Mesh(nodeGeo, brassOrnate);
+    node.rotation.x = Math.PI/2;
+    node.position.set(side * (scabbardWidth/2 + 0.02), bandY, 0);
+    scabbard1.add(node);
+  }
+}
+
+// Scabbard chape (tip fitting)
+const chapeGeo = new THREE.BoxGeometry(0.08, 0.12, 0.06, 4, 4, 2);
+const chape = new THREE.Mesh(chapeGeo, darkBrass);
+chape.position.y = scabbardLength - 0.1;
+chape.castShadow = true;
+scabbard1.add(chape);
+
+// Scabbard throat (top fitting)
+const throatGeo = new THREE.BoxGeometry(scabbardWidth * 1.1, 0.08, 0.1, 6, 2, 2);
+const throat = new THREE.Mesh(throatGeo, scabbardTrim);
+throat.position.y = 0.05;
+throat.castShadow = true;
+scabbard1.add(throat);
+
+// ============================================================
+// 4. SCABBARD #2 (right — back/alternate view)
+// ============================================================
+const scabbard2 = createGroup('scabbard-2');
+scabbard2.position.set(1.6, 0.3, -0.3);
+scabbard2.rotation.z = -0.12;
+scabbard2.rotation.y = 0.3;
+root.add(scabbard2);
+
+// Similar to scabbard 1 but with slightly different band positions
+const sc2BodyGeo = new THREE.BoxGeometry(scabbardWidth, scabbardLength, 0.08, 6, 24, 2);
+const sc2BodyPos = sc2BodyGeo.attributes.position;
+for (let i = 0; i < sc2BodyPos.count; i++) {
+  const y = sc2BodyPos.getY(i);
+  const yn = (y + scabbardLength/2) / scabbardLength;
+  const taper = 1.0 - yn * 0.6;
+  sc2BodyPos.setX(i, sc2BodyPos.getX(i) * taper);
+  const xNorm = Math.abs(sc2BodyPos.getX(i)) / (scabbardWidth/2 * taper);
+  sc2BodyPos.setZ(i, sc2BodyPos.getZ(i) - xNorm * xNorm * 0.025);
+}
+sc2BodyGeo.computeVertexNormals();
+
+const sc2Body = new THREE.Mesh(sc2BodyGeo, scabbardWood);
+sc2Body.position.y = scabbardLength/2;
+sc2Body.castShadow = true;
+sc2Body.receiveShadow = true;
+scabbard2.add(sc2Body);
+
+// Decorative bands (offset pattern)
+for (let i = 0; i < 4; i++) {
+  const bandY = 0.35 + i * (scabbardLength * 0.25);
+  const bandGeo = new THREE.BoxGeometry(scabbardWidth * 1.05, 0.04, 0.09, 4, 1, 2);
+  const band = new THREE.Mesh(bandGeo, scabbardTrim);
+  band.position.y = bandY;
+  band.castShadow = true;
+  scabbard2.add(band);
+
+  for (let side = -1; side <= 1; side += 2) {
+    const nodeGeo = new THREE.CylinderGeometry(0.03, 0.035, 0.08, 6);
+    const node = new THREE.Mesh(nodeGeo, brassOrnate);
+    node.rotation.x = Math.PI/2;
+    node.position.set(side * (scabbardWidth/2 + 0.02), bandY, 0);
+    scabbard2.add(node);
+  }
+}
+
+// Jade inlay on scabbard 2
+const jadeGeo = new THREE.BoxGeometry(scabbardWidth * 0.5, 0.15, 0.06);
+const jadeInlay = new THREE.Mesh(jadeGeo, jadeMat);
+jadeInlay.position.y = scabbardLength * 0.45;
+jadeInlay.position.z = 0.05;
+scabbard2.add(jadeInlay);
+
+// Chape and throat for scabbard 2
+const chape2 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.12, 0.06, 4, 4, 2), darkBrass);
+chape2.position.y = scabbardLength - 0.1;
+chape2.castShadow = true;
+scabbard2.add(chape2);
+
+const throat2 = new THREE.Mesh(new THREE.BoxGeometry(scabbardWidth * 1.1, 0.08, 0.1, 6, 2, 2), scabbardTrim);
+throat2.position.y = 0.05;
+throat2.castShadow = true;
+scabbard2.add(throat2);
+
+// ============================================================
+// 5. MAP PLANES (背景图示意 — 京师/南京)
+// ============================================================
+// Create stylized map planes as decorative backdrop elements
+function createMapPlane(text, x, z, rotY) {
+  const group = createGroup('map', root);
+  group.position.set(x, 0.5, z);
+  group.rotation.y = rotY;
+
+  // Map "frame"
+  const frameGeo = new THREE.BoxGeometry(1.0, 0.6, 0.02);
+  const frame = new THREE.Mesh(frameGeo, new THREE.MeshStandardMaterial({
+    color: '#3a2a1a', roughness: 0.5, metalness: 0.1, side: THREE.DoubleSide
+  }));
+  frame.position.z = 0.01;
+  group.add(frame);
+
+  // Inner panel
+  const innerGeo = new THREE.PlaneGeometry(0.9, 0.5);
+  const innerMat = new THREE.MeshStandardMaterial({
+    color: '#d4c8a0', roughness: 0.7, metalness: 0.02, side: THREE.DoubleSide
+  });
+  const inner = new THREE.Mesh(innerGeo, innerMat);
+  inner.position.z = 0.02;
+  group.add(inner);
+
+  // Grid lines (map-like)
+  for (let i = 0; i < 5; i++) {
+    const lineGeo = new THREE.BoxGeometry(0.85, 0.003, 0.003);
+    const line = new THREE.Mesh(lineGeo, new THREE.MeshStandardMaterial({
+      color: '#8a7a5f', roughness: 0.5, metalness: 0
+    }));
+    line.position.set(0, -0.2 + i * 0.1, 0.025);
+    group.add(line);
+  }
+  for (let i = 0; i < 6; i++) {
+    const lineGeo = new THREE.BoxGeometry(0.003, 0.45, 0.003);
+    const line = new THREE.Mesh(lineGeo, new THREE.MeshStandardMaterial({
+      color: '#8a7a5f', roughness: 0.5, metalness: 0
+    }));
+    line.position.set(-0.38 + i * 0.15, 0, 0.025);
+    group.add(line);
+  }
+
+  // City marker
+  const markerGeo = new THREE.CylinderGeometry(0.02, 0.03, 0.04, 6);
+  const marker = new THREE.Mesh(markerGeo, new THREE.MeshStandardMaterial({
+    color: '#cc3333', roughness: 0.3, metalness: 0.3
+  }));
+  marker.position.set(0.05, 0.08, 0.03);
+  group.add(marker);
+
+  return group;
+}
+
+createMapPlane('京师', -1.8, -0.6, -0.5);
+createMapPlane('南京', 1.8, -0.6, 0.5);
+
+// ============================================================
+// 6. GROUND REFLECTION PLANE
+// ============================================================
+const groundGeo = new THREE.PlaneGeometry(10, 10);
+const groundMat = new THREE.MeshStandardMaterial({
+  color: '#111118', roughness: 0.2, metalness: 0.6
+});
+const ground = new THREE.Mesh(groundGeo, groundMat);
+ground.rotation.x = -Math.PI/2;
+ground.position.y = -1.5;
+ground.receiveShadow = true;
+scene.add(ground);
+
+// ============================================================
+// 7. PARTICLES (atmospheric dust motes)
+// ============================================================
+const particlesGeo = new THREE.BufferGeometry();
+const particlesCount = 200;
+const posArray = new Float32Array(particlesCount * 3);
+for (let i = 0; i < particlesCount; i++) {
+  posArray[i*3] = (Math.random() - 0.5) * 8;
+  posArray[i*3+1] = Math.random() * 6 - 1;
+  posArray[i*3+2] = (Math.random() - 0.5) * 8;
+}
+particlesGeo.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+const particlesMat = new THREE.PointsMaterial({
+  color: '#c8a840', size: 0.015, transparent: true, opacity: 0.4,
+  blending: THREE.AdditiveBlending, depthWrite: false
+});
+const particles = new THREE.Points(particlesGeo, particlesMat);
+scene.add(particles);
+
+// ============================================================
+// RENDER LOOP
+// ============================================================
+function animate() {
+  requestAnimationFrame(animate);
+  controls.update();
+
+  const t = Date.now() * 0.001;
+  particles.rotation.y += 0.0003;
+  particles.rotation.x += 0.0002;
+
+  renderer.render(scene, camera);
+}
+animate();
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+console.log('⚔️ 永乐剑 · Yongle Imperial Sword · ready');
+console.log('Components: blade, crossguard, grip, dragon-pommel, tassel, scabbard-x2, map-planes');
+</script>
+</body>
+</html>
